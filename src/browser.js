@@ -28,11 +28,20 @@ export function isLoginWall(url) {
 }
 
 export async function openSession({ profileDir, headed = false, fresh = false, debug = false, log = () => {} }) {
-  const context = await chromium.launchPersistentContext(profileDir, {
-    headless: !headed,
-    viewport: { width: 1280, height: 1400 },
-    locale: "en-US",
-  });
+  const opts = { headless: !headed, viewport: { width: 1280, height: 1400 }, locale: "en-US" };
+  // Prefer the installed Google Chrome: X's sign-in (Apple/Google popups
+  // included) behaves better there than in Playwright's bundled Chromium.
+  // XHIST_BROWSER=chromium forces the bundled build.
+  let context;
+  if (process.env.XHIST_BROWSER !== "chromium") {
+    try {
+      context = await chromium.launchPersistentContext(profileDir, { ...opts, channel: "chrome" });
+    } catch (e) {
+      if (/profile|user data directory|SingletonLock/i.test(e.message)) throw e;
+      log("Google Chrome not available; using bundled Chromium.");
+    }
+  }
+  context ??= await chromium.launchPersistentContext(profileDir, opts);
   const page = context.pages()[0] ?? (await context.newPage());
   return new Session(context, page, { fresh, debug, log });
 }
