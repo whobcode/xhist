@@ -10,7 +10,7 @@ import path from "node:path";
 import { openSession } from "./browser.js";
 import { resolve } from "./x/resolve.js";
 import { readAbout } from "./x/about.js";
-import { harvestOwnPosts, harvestReplies, pickReplyTargets } from "./x/harvest.js";
+import { harvestOwnPosts, harvestReplies, pickReplyTargets, searchOldHandles } from "./x/harvest.js";
 import { observationsFromTweets, HANDLE_RE } from "./extract.js";
 import { cached } from "./cache.js";
 import { memoryLolById, memoryLolByHandle, memoryLolObservations } from "./sources/memorylol.js";
@@ -19,7 +19,7 @@ import { buildTimeline } from "./timeline.js";
 import { renderMarkdown } from "./report.js";
 
 const USAGE = `Usage:
-  xhist <handle> [--json] [--out dir] [--max-pages N] [--replies N] [--headed]
+  xhist <handle> [--json] [--out dir] [--max-pages N] [--replies N] [--search-handles N] [--headed]
                  [--no-wayback] [--fresh] [--debug]
   xhist login      open a browser window and log in to X once
 
@@ -28,6 +28,8 @@ Options:
   --out dir      where to write <user_id>.json and .md (default ./xhist-out)
   --max-pages N  search result pages to walk back through (default 50)
   --replies N    threads to open per selection (oldest posts, each change) (default 15)
+  --search-handles N  old handles to search X for as text, to find replies and
+                 mentions typed in that era (default 5; 0 = off)
   --headed       show the browser; if logged out, wait for you to log in
   --no-wayback   skip Wayback Machine CDX lookups
   --fresh        ignore ./.xhist-cache and reload everything
@@ -46,6 +48,7 @@ async function main() {
       out: { type: "string", default: "xhist-out" },
       "max-pages": { type: "string", default: "50" },
       replies: { type: "string", default: "15" },
+      "search-handles": { type: "string", default: "5" },
       headed: { type: "boolean", default: false },
       "no-wayback": { type: "boolean", default: false },
       fresh: { type: "boolean", default: false },
@@ -68,6 +71,7 @@ async function main() {
   if (!HANDLE_RE.test(input)) { log(`Not a valid handle: ${positionals[0]}`); return 1; }
   const maxPages = Math.max(1, Number(o["max-pages"]) || 50);
   const replies = Math.max(0, Number(o.replies) || 0);
+  const searchCap = Math.max(0, Number(o["search-handles"] ?? 5) || 0);
   const now = new Date().toISOString();
 
   const session = await openSession({ profileDir: PROFILE_DIR, headed: o.headed, fresh: o.fresh, debug: o.debug, log });
@@ -133,17 +137,29 @@ async function main() {
     log(`      ${targets.length} threads, ${observations.length} observations total`);
 
     // 3b. memory.lol for every discovered handle, kept only when the ID matches
-    const candidates = [...new Map(
-      [...observations.map(x => x.handle), ...Object.keys(byId ?? {})].map(h => [h.toLowerCase(), h]),
-    ).values()];
+    const uniq = list => [...new Map(list.map(h => [h.toLowerCase(), h])).values()];
+    let candidates = uniq([...observations.map(x => x.handle), ...Object.keys(byId ?? {})]);
     const byHandle = {};
     for (const h of candidates) {
       const r = await memoryLolByHandle(h, restId, srcOpts);
       if (r && Object.keys(r).length) byHandle[h] = r;
     }
 
+    // 5b. Search X for each old handle as text: replies and mentions typed
+    // during that era confirm it and widen its dates.
+    const isOld = h => h.toLowerCase() !== handle.toLowerCase();
+    const toSearch = uniq([...candidates, ...Object.keys(byHandle).flatMap(h => Object.keys(byHandle[h]))].filter(isOld)).slice(0, searchCap);
+    let searched = { tweets: [], loginWall: false };
+    if (toSearch.length && !own.loginWall) {
+      log(`[5b/7] searching X for ${toSearch.length} old handle(s)`);
+      searched = await searchOldHandles(session, toSearch, { log });
+      observations = observationsFromTweets([...own.tweets, ...thread.tweets, ...searched.tweets], restId);
+      candidates = uniq([...candidates, ...observations.map(x => x.handle)]);
+      log(`      ${observations.length} observations total`);
+    }
+
     // 6. Wayback
-    const oldHandles = candidates.filter(h => h.toLowerCase() !== handle.toLowerCase());
+    const oldHandles = candidates.filter(isOld);
     const wayback = {};
     if (!o["no-wayback"]) {
       log(`[6/7] Wayback CDX for ${oldHandles.length} old handle(s)`);
@@ -157,7 +173,7 @@ async function main() {
       currentHandle: handle, createdAt: user.createdAt, about, oldestPostAt: own.oldestPostAt, now,
     });
     const notes = [...t.notes];
-    if (loginRequired || own.loginWall || thread.loginWall) notes.push("Some pages needed login and were skipped. Run `xhist login` once, then re-run.");
+    if (loginRequired || own.loginWall || thread.loginWall || searched.loginWall) notes.push("Some pages needed login and were skipped. Run `xhist login` once, then re-run.");
     if (!byId) notes.push("memory.lol could not be reached.");
     if (user.partial) notes.push("Account resolved from page HTML only; creation date and post count are unknown.");
 
@@ -179,6 +195,7 @@ async function main() {
         oldestPost: own.oldestPostAt,
         searchPages: own.searchPages,
         threadsOpened: targets.length,
+        handlesSearched: toSearch.length,
         observations: observations.length,
         pageLoads: session.loads,
       },

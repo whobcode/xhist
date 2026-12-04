@@ -60,6 +60,27 @@ export async function harvestOwnPosts(session, handle, restId, { maxPages = 50, 
   return { tweets: [...tweets.values()], own, oldestPostAt, searchPages: pages, loginWall };
 }
 
+/**
+ * Search X for each candidate old handle as plain text. Replies keep the
+ * handle exactly as it was typed in their hidden leading "@handle", and
+ * typed mentions keep it too, while X's UI shows the current handle. So this
+ * search finds conversations from the old-handle era. The extractors only
+ * keep a reply aimed at this account's ID (in_reply_to_user_id) or a
+ * mention entity carrying its ID, so another account that holds the old
+ * handle today can't add evidence.
+ */
+export async function searchOldHandles(session, handles, { scrolls = 8, log = () => {} } = {}) {
+  const tweets = new Map();
+  for (const h of handles) {
+    const v = await session.visit(`https://x.com/search?q=${encodeURIComponent(h)}&src=typed_query&f=live`, { waitFor: ["SearchTimeline"], scrolls });
+    if (isLoginWall(v.finalUrl)) return { tweets: [...tweets.values()], loginWall: true };
+    const got = tweetsFromCaptures(v.captures, ["SearchTimeline"]);
+    got.forEach(t => tweets.set(t.id, t));
+    log(`  search "${h}": ${got.length} posts`);
+  }
+  return { tweets: [...tweets.values()], loginWall: false };
+}
+
 export async function harvestReplies(session, tweetIds, { log = () => {} } = {}) {
   const tweets = new Map();
   let i = 0;

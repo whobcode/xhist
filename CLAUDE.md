@@ -17,6 +17,10 @@ and the Worker (`worker/`, xhist.hwmnbn.me) share the pure core in `src/`.
 
 ## Things that are the way they are on purpose
 
+- **Old handles are searched as text (step 5b).** X search matches the hidden
+  reply prefix, so `q=<oldhandle>` finds replies from that era. The extractors'
+  ID checks (in_reply_to_user_id, mention id) are what keep a later owner of
+  the same handle out; never relax them for search results.
 - **The user ID is the key, never the handle.** Caches, memory.lol matches,
   and `from:` in API search all use `rest_id`.
 - **`in_reply_to_screen_name` is ignored.** It shows the current handle. The

@@ -24,6 +24,8 @@ An account's user ID never changes, but some places freeze its handle as it was 
 | `mention` | `@handle` typed in other people's posts, matched to the account by ID | post time |
 | `memory_lol` | memory.lol's archive of screen names by ID | first/last seen |
 
+Each old handle found is then searched on X as plain text (`--search-handles`, default 5). Replies keep their hidden leading `@oldhandle` as typed, so the search turns up conversations from that era even though X's interface shows the current handle. Only replies and mentions aimed at this account's ID count, so whoever holds the old handle today adds nothing.
+
 Observations are grouped into per-handle intervals. The gap between adjacent intervals is the change window. Results are then checked against X's About panel: N username changes means N + 1 handles. Any shortfall is reported as `unrecovered`.
 
 **Confidence:** **high** means two or more independent sources. **medium** means repeated sightings from one source, or memory.lol alone. **low** means a single sighting.
