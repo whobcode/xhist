@@ -15,12 +15,15 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "login": "node src/cli.js login",
-    "browsers": "playwright install chromium"
+    "browsers": "playwright install chromium",
+    "build:ext": "node scripts/build-extension.mjs",
+    "safari": "node scripts/build-extension.mjs safari && open extension/safari/xhist/xhist.xcodeproj"
   },
   "dependencies": {
     "playwright": "^1.64.0"
   },
   "devDependencies": {
+    "esbuild": "^0.25.12",
     "wrangler": "^4.125.0"
   }
 }

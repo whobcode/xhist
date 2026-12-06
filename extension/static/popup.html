@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>xhist</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="ext.css">
+</head>
+<body class="popup">
+  <header class="topbar">
+    <span class="brand"><img src="icons/icon-32.png" alt="" width="22" height="22"><span>xhist</span></span>
+  </header>
+  <main class="pane">
+    <form id="go" class="search" autocomplete="off">
+      <label class="search-box">
+        <span class="at">@</span>
+        <input id="u" type="text" spellcheck="false" maxlength="16" placeholder="username" aria-label="X username" required>
+      </label>
+      <button class="btn btn-primary" type="submit">Look up</button>
+    </form>
+    <p class="hint muted">Runs in your X tab, signed in as you. It only reads pages; it never posts, follows or likes.</p>
+    <p id="err" class="err" hidden></p>
+    <h2 class="sub">Recent</h2>
+    <ul id="recent" class="history"></ul>
+    <a id="all" class="linkish" href="#">All lookups</a>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

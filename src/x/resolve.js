@@ -1,6 +1,6 @@
 /** Step 1: handle → rest_id and account summary. */
 import { parseUser } from "../extract.js";
-import { isLoginWall } from "../browser.js";
+import { isLoginWall } from "./urls.js";
 
 export async function resolve(session, handle) {
   const v = await session.visit(`https://x.com/${handle}`, { waitFor: ["UserByScreenName"], html: true, cache: false });

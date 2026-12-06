@@ -11,8 +11,8 @@
 const BASE = "https://api.memory.lol/v1/tw";
 const noCache = (key, fn) => fn();
 
-async function getJson(url) {
-  const res = await fetch(url, { headers: { accept: "application/json", "user-agent": "xhist (personal, low-volume)" } });
+async function getJson(url, f = globalThis.fetch) {
+  const res = await f(url, { headers: { accept: "application/json", "user-agent": "xhist (personal, low-volume)" } });
   if (res.status === 404) return {};
   if (!res.ok) throw new Error(`memory.lol ${res.status}`);
   return res.json();
@@ -25,9 +25,9 @@ export function accountsOf(json) {
 
 const idOf = a => String(a.id_str ?? a.id);
 
-export async function memoryLolById(restId, { cache = noCache, log = () => {} } = {}) {
+export async function memoryLolById(restId, { cache = noCache, fetch: f, log = () => {} } = {}) {
   try {
-    const json = await cache(`id:${restId}`, () => getJson(`${BASE}/id/${restId}`));
+    const json = await cache(`id:${restId}`, () => getJson(`${BASE}/id/${restId}`, f));
     return accountsOf(json).find(a => idOf(a) === restId)?.screen_names ?? {};
   } catch (e) {
     log(`memory.lol by id failed: ${e.message}`);
@@ -36,9 +36,9 @@ export async function memoryLolById(restId, { cache = noCache, log = () => {} } 
 }
 
 /** Every account memory.lol has seen using `handle`: `[{ userId, screenNames }]`. */
-export async function memoryLolAccounts(handle, { cache = noCache, log = () => {} } = {}) {
+export async function memoryLolAccounts(handle, { cache = noCache, fetch: f, log = () => {} } = {}) {
   try {
-    const json = await cache(`h:${handle.toLowerCase()}`, () => getJson(`${BASE}/${encodeURIComponent(handle)}`));
+    const json = await cache(`h:${handle.toLowerCase()}`, () => getJson(`${BASE}/${encodeURIComponent(handle)}`, f));
     return accountsOf(json).map(a => ({ userId: idOf(a), screenNames: a.screen_names ?? {} }));
   } catch (e) {
     log(`memory.lol @${handle} failed: ${e.message}`);

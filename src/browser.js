@@ -23,9 +23,8 @@ export function opName(url) {
   return p.slice(i + GRAPHQL.length).split("/")[1] || null;
 }
 
-export function isLoginWall(url) {
-  return /\/i\/flow\/login|\/login(?:[/?]|$)|\/i\/flow\/signup/.test(new URL(url).pathname + new URL(url).search);
-}
+import { isLoginWall } from "./x/urls.js";
+export { isLoginWall };
 
 export async function openSession({ profileDir, headed = false, fresh = false, debug = false, log = () => {} }) {
   const opts = { headless: !headed, viewport: { width: 1280, height: 1400 }, locale: "en-US" };

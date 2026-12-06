@@ -2,9 +2,10 @@
 
 Recover an X (Twitter) account's **previous handles**, with evidence and approximate dates.
 
-Two ways to use it:
+Three ways to use it:
 
 - **CLI** (`src/`). It drives your own logged-in browser profile with Playwright and reads the GraphQL responses x.com already makes. This is the most thorough path: it reads the "About this account" change count and walks search back to the oldest post.
+- **Browser extension** (`extension/`). Runs the full lookup in your own browser, signed in to X as you, on Chrome, Firefox and Safari, including iPhone and iPad. See [Browser extension](#browser-extension).
 - **Web** at **https://xhist.hwmnbn.me** (`worker/` + `public/`). Type a username:
   - **Basic** needs no sign-in. It uses memory.lol and the Wayback Machine.
   - **Detailed**: visitors sign in with their own X account (X's official OAuth consent screen, read-only scopes). The lookup reads posts and replies through the X API using that visitor's token.
@@ -31,6 +32,32 @@ Observations are grouped into per-handle intervals. The gap between adjacent int
 **Confidence:** **high** means two or more independent sources. **medium** means repeated sightings from one source, or memory.lol alone. **low** means a single sighting.
 
 Old handles can be re-registered by anyone, so whoever holds one now may be unrelated.
+
+## Browser extension
+
+The extension runs the full lookup inside **your own browser, signed in to X as you**. Every page it reads is an ordinary page load by your account, so X keeps its own record of your searches. The extension also keeps a lookup history in your browser, which you can export. It never posts, follows or likes, never reads your cookies or password, and needs no X developer account.
+
+How it runs: you click **xhist** in the toolbar and enter a username, or open it while you're on someone's X profile. Your X tab then moves through the pages the lookup needs: the profile, the About panel, search pages and reply threads. It loads no more than one page every 1.5–2.5 s and shows a progress panel. When it finishes, the results open in the same X-style page as the website. Leave that tab open while it runs. A typical lookup takes a few minutes.
+
+Build it once, then load it:
+
+```bash
+npm install
+npm run build:ext
+```
+
+| Browser | Install | Store (to share with others) |
+|---|---|---|
+| Chrome, Edge, Brave | `chrome://extensions` → Developer mode → **Load unpacked** → `extension/build/chrome` | Chrome Web Store, $5 one-time |
+| Firefox (desktop and Android) | `about:debugging` → This Firefox → **Load Temporary Add-on** → `extension/build/firefox/manifest.json` | addons.mozilla.org, free |
+| Safari on Mac | `npm run safari`, then Run the **xhist (macOS)** scheme. In Safari: Settings → Advanced → Show features for web developers, then Develop → **Allow Unsigned Extensions**, and turn on xhist in Settings → Extensions. | App Store, needs the Apple Developer Program ($99/yr) |
+| Safari on iPhone and iPad | `npm run safari`, pick your Apple ID team under Signing, run **xhist (iOS)** on your device, then turn it on in Settings → Apps → Safari → Extensions. A free Apple ID works for your own devices, but the install has to be re-signed every 7 days. | App Store or TestFlight: Apple Developer Program ($99/yr) |
+
+Chrome on Android doesn't support extensions; use Firefox for Android.
+
+Built and tested: the full lookup runs end to end in Chromium against a simulated x.com, and the Safari app builds for Mac and the iOS Simulator. Not yet tested: Firefox, and Safari on a real device.
+
+> Automated access to X may violate X's Terms of Service. xhist is meant for personal, low-volume use.
 
 ## CLI
 

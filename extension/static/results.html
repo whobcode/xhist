@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>xhist — lookups</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="ext.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand"><img src="icons/icon-32.png" alt="" width="24" height="24"><span>xhist</span></span>
+    <div class="account muted small">Your lookups stay in this browser</div>
+  </header>
+  <main class="column">
+    <section id="running"></section>
+    <section id="results" aria-live="polite"></section>
+    <section class="section">
+      <h2>Lookup history</h2>
+      <p class="muted small">Every lookup ran in your own X session, so X has its own record of it too.</p>
+      <ul id="history" class="history"></ul>
+      <div class="actions">
+        <button id="export" class="btn btn-outline" type="button">Export history</button>
+        <button id="clear" class="btn btn-outline" type="button">Clear history</button>
+      </div>
+    </section>
+  </main>
+  <script src="results.js"></script>
+</body>
+</html>

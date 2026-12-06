@@ -2,7 +2,7 @@
  * Step 2: the "About this account" panel. It gives the number of username
  * changes and the month of the last one, but never the old names.
  */
-import { isLoginWall } from "../browser.js";
+import { isLoginWall } from "./urls.js";
 
 /** Find username-change data anywhere in a GraphQL payload. */
 export function parseAboutGraphql(captures) {

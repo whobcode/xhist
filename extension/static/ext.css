@@ -1,0 +1,22 @@
+/* Extension-only additions to the site's styles.css. */
+body.popup { width: 360px; min-height: 0; }
+@media (max-width: 480px) { body.popup { width: auto; } }
+.popup .topbar { position: static; }
+.pane { padding: 16px; }
+.brand img { border-radius: 6px; }
+.sub { margin: 18px 0 6px; font-size: 15px; font-weight: 800; }
+.hint { font-size: 13px; margin: 10px 0 0; }
+.err { color: #ff6b75; font-size: 13px; margin: 10px 0 0; }
+.small { font-size: 13px; }
+.history { list-style: none; margin: 0 0 12px; padding: 0; }
+.history li { border-bottom: 1px solid var(--line); }
+.history a, .history button.item {
+  display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 2px;
+  background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; text-decoration: none;
+}
+.history a:hover, .history button.item:hover { background: var(--bg-hover); }
+.history .when { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.history .names { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.history .sel { background: var(--bg-raised); }
+.runlog { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bg-raised); color: var(--muted);
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; max-height: 220px; overflow: auto; }

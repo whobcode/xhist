@@ -5,3 +5,6 @@ xhist-out/
 .wrangler/
 .dev.vars
 dist/
+extension/build/
+xcuserdata/
+*.xcuserstate

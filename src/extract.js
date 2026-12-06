@@ -202,3 +202,39 @@ export function parseUser(json) {
     protected: protectedFlag,
   };
 }
+
+/** Only the fields `normalizeTweet` reads, so stored captures stay small. */
+export function slimTweet(raw) {
+  const l = raw.legacy ?? {};
+  const u = raw.core?.user_results?.result;
+  const urls = list => (list ?? []).map(m => ({ expanded_url: m.expanded_url })).filter(m => m.expanded_url);
+  return {
+    __typename: "Tweet",
+    rest_id: raw.rest_id,
+    core: u ? { user_results: { result: { rest_id: u.rest_id, core: { screen_name: u.core?.screen_name }, legacy: { screen_name: u.legacy?.screen_name } } } } : undefined,
+    legacy: {
+      id_str: l.id_str, user_id_str: l.user_id_str, created_at: l.created_at,
+      full_text: l.full_text, display_text_range: l.display_text_range,
+      in_reply_to_user_id_str: l.in_reply_to_user_id_str, reply_count: l.reply_count,
+      entities: {
+        media: urls(l.entities?.media),
+        urls: urls(l.entities?.urls),
+        user_mentions: (l.entities?.user_mentions ?? []).map(m => ({ id_str: m.id_str, screen_name: m.screen_name, indices: m.indices })),
+      },
+      extended_entities: { media: urls(l.extended_entities?.media) },
+    },
+  };
+}
+
+/**
+ * Shrink captures for storage: payloads that carry account data the
+ * pipeline reads whole (the profile lookup, the About panel) are kept as
+ * they are; everything else is reduced to its slimmed Tweet objects, which
+ * `tweetsFromCaptures` reads the same way.
+ */
+export function slimCaptures(captures) {
+  return captures.map(c => {
+    if (c.op === "UserByScreenName" || JSON.stringify(c.json ?? null).includes('"username_changes"')) return c;
+    return { op: c.op, status: c.status, json: { tweets: [...collectTweets(c.json).values()].map(slimTweet) } };
+  });
+}

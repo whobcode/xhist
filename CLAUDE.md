@@ -3,6 +3,25 @@
 Recovers an X account's previous handles. The CLI (`src/cli.js`, Playwright)
 and the Worker (`worker/`, xhist.hwmnbn.me) share the pure core in `src/`.
 
+## Three drivers, one pipeline
+
+`src/pipeline.js` is the whole lookup. It needs only a `session.visit(url)`.
+The CLI passes a Playwright session. The browser extension passes
+`replaySession` (`src/replay.js`): each page load in the user's X tab re-runs
+the pipeline from the top against the stored visits, and the first unvisited
+page makes the tab navigate there. So:
+
+- **The pipeline must stay deterministic given its visits and `now`.** No
+  `Date.now()`, no randomness, no order that depends on timing. `now` is fixed
+  when a job starts. A non-deterministic step makes the replay ask for pages
+  forever.
+- **Never catch errors broadly inside the pipeline or harvest code.**
+  `NeedVisit` must reach `stepJob`.
+- **Visits are stored slimmed** (`slimCaptures`). Safari's extension storage
+  can fail above a few MB on iOS. They are deleted when the job ends.
+- **The extension never reads cookies or tokens.** `hook.js` only reads
+  responses X's own client already received.
+
 ## Layer rule
 
 - `src/extract.js`, `src/timeline.js`, `src/xapi.js` are **pure**: no fetch, no

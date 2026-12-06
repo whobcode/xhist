@@ -3,7 +3,7 @@
  * timelines) and the reply threads under selected posts.
  */
 import { tweetsFromCaptures } from "../extract.js";
-import { isLoginWall } from "../browser.js";
+import { isLoginWall } from "./urls.js";
 export { pickReplyTargets } from "../timeline.js";
 
 // Prefixes, not exact names: X renames these ops from time to time.
@@ -11,7 +11,7 @@ const TIMELINE_OPS = ["SearchTimeline", "UserTweets", "UserMedia", "UserVideoTim
 const DAY = 86_400_000;
 const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
 
-export async function harvestOwnPosts(session, handle, restId, { maxPages = 50, log = () => {} } = {}) {
+export async function harvestOwnPosts(session, handle, restId, { maxPages = 50, now = new Date().toISOString(), log = () => {} } = {}) {
   const tweets = new Map();
   const add = (v, ops) => {
     let fresh = 0;
@@ -32,7 +32,7 @@ export async function harvestOwnPosts(session, handle, restId, { maxPages = 50, 
   // Progress is judged against what search has returned, not against the
   // timelines: page one is mostly posts the profile tabs already found.
   const searchSeen = new Set();
-  let until = isoDay(Date.now() + DAY);
+  let until = isoDay(Date.parse(now) + DAY);
   let pages = 0;
   while (pages < maxPages && !loginWall) {
     const q = `from:${handle} until:${until}`;
