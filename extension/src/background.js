@@ -38,7 +38,8 @@ const DEFAULT_CONFIG = { maxPages: 20, replies: 10, searchCap: 5, wayback: true 
  * same tab, and the combined results open when the last one finishes.
  */
 async function start({ input, inputs, tabId, batchId }) {
-  const queue = inputs?.length ? [...inputs] : [input];
+  const queue = (inputs?.length ? [...inputs] : [input]).filter(n => typeof n === "string" && /^[A-Za-z0-9_]{1,15}$/.test(n));
+  if (!queue.length) return { error: "No username to look up. If you just updated xhist, reload it on the extensions page." };
   input = queue.shift();
   const id = crypto.randomUUID();
   const url = `https://x.com/${input}`;
