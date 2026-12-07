@@ -81,7 +81,7 @@ test("thread: entity match, replier-skipping fallback, and body mention after &a
 test("UserByScreenName → account summary; unavailable → status", () => {
   assert.deepEqual(parseUser(fixture("user-by-screen-name.json")), {
     status: "ok", restId: TARGET, screenName: "newname", name: "Example",
-    createdAt: "2024-06-28T18:48:58.000Z", tweets: 120, protected: false,
+    createdAt: "2024-06-28T18:48:58.000Z", tweets: 120, protected: false, following: null,
   });
   assert.equal(parseUser(fixture("user-suspended.json")).status, "suspended");
   assert.equal(parseUser({}).status, "not_found");

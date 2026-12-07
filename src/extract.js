@@ -121,7 +121,7 @@ function sliceCp(text, a, b) {
   return Array.from(text).slice(a, b).join("");
 }
 
-function mentionAsTyped(t, m) {
+export function mentionAsTyped(t, m) {
   if (!Array.isArray(m.indices)) return null;
   const s = sliceCp(t.text, m.indices[0], m.indices[1]).replace(/^[@＠]/, "");
   return HANDLE_RE.test(s) ? s : null;
@@ -200,6 +200,8 @@ export function parseUser(json) {
     createdAt: parseCreatedAt(r.core?.created_at ?? l.created_at),
     tweets: r.tweet_counts?.tweets ?? l.statuses_count ?? null,
     protected: protectedFlag,
+    // Whether the logged-in viewer follows it (null when X doesn't say).
+    following: r.relationship_perspectives?.following ?? l.following ?? null,
   };
 }
 
@@ -234,7 +236,8 @@ export function slimTweet(raw) {
  */
 export function slimCaptures(captures) {
   return captures.map(c => {
-    if (c.op === "UserByScreenName" || JSON.stringify(c.json ?? null).includes('"username_changes"')) return c;
+    // Account lookups (UserByScreenName, UserByRestId, …) are small and read whole.
+    if (c.op?.startsWith("UserBy") || JSON.stringify(c.json ?? null).includes('"username_changes"')) return c;
     return { op: c.op, status: c.status, json: { tweets: [...collectTweets(c.json).values()].map(slimTweet) } };
   });
 }

@@ -97,9 +97,14 @@ async function handle(msg, sender) {
     case "done": {
       if (!msg.open || sender.tab?.id == null) return {};
       const job = (await store.get(jobKey(msg.jobId)))[jobKey(msg.jobId)];
-      // More in the queue: carry on in the same tab.
+      // More in the queue: carry on in the same tab. One account failing never
+      // stops the rest; if the tab is gone, carry on in a new one.
       if (job?.queue?.length) {
-        await start({ inputs: job.queue, tabId: sender.tab.id, batchId: job.batchId });
+        try {
+          await start({ inputs: job.queue, tabId: sender.tab.id, batchId: job.batchId });
+        } catch {
+          await start({ inputs: job.queue, batchId: job.batchId });
+        }
         return {};
       }
       const hash = job?.batchId ? `batch=${job.batchId}` : msg.jobId;

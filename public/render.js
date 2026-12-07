@@ -54,12 +54,18 @@ export function resultNodes(r) {
       h("div", { class: "name" }, p.name ?? `@${r.currentHandle}`, h("span", { class: "badge" }, modeLabel)),
       h("div", { class: "muted" }, h("a", { href: `https://x.com/i/user/${r.userId}`, target: "_blank", rel: "noopener" }, p.name ? `@${r.currentHandle}` : "View on X ↗")),
       h("div", { class: "meta muted" },
-        h("span", {}, `ID ${r.userId}`),
+        h("span", {}, r.userId ? `ID ${r.userId}` : "ID unknown"),
         r.createdAt ? h("span", {}, `Joined ${date(r.createdAt)}`) : null,
         p.posts != null ? h("span", {}, `${Number(p.posts).toLocaleString()} posts`) : null,
         r.cached ? h("span", {}, "cached") : null),
     ),
   ));
+
+  // An account that's no longer on X: say so first.
+  if (r.accountState) {
+    const why = { not_found: "doesn't exist on X anymore", suspended: "is suspended", unavailable: "is unavailable" }[r.accountState] ?? "isn't on X anymore";
+    nodes.push(h("div", { class: "callout" }, `@${r.input} ${why}. What's shown here comes from other people's posts that mention it.`));
+  }
 
   // Summary
   const total = handles.length + (r.unrecovered || 0);
@@ -69,6 +75,7 @@ export function resultNodes(r) {
     r.about?.changeCount != null ? h("span", {}, "X reports ", h("b", {}, String(r.about.changeCount)),
       r.about.lastChangeMonth ? ` · last ${r.about.lastChangeMonth}` : "") : null,
     r.stats?.ownPosts != null ? h("span", {}, h("b", {}, r.stats.ownPosts.toLocaleString()), " posts checked") : null,
+    r.stats?.mentionPosts != null ? h("span", {}, h("b", {}, r.stats.mentionPosts.toLocaleString()), " posts by others found") : null,
   ));
 
   // Timeline, newest first
@@ -97,6 +104,16 @@ export function resultNodes(r) {
         Object.entries(a.screenNames).map(([n, d], j) => [j ? ", " : "", h("b", {}, `@${n}`), ` (${(d ?? []).map(date).join(" – ")})`]))))));
   }
 
+  // Posts by other people that mention the handle (accounts no longer on X).
+  if (r.mentions?.length) {
+    nodes.push(h("div", { class: "section" },
+      h("h2", {}, `Posts mentioning @${r.input}`),
+      h("ul", {}, r.mentions.map(m => h("li", {},
+        h("b", {}, m.author ? `@${m.author}` : "someone"), m.reply ? " replied" : " mentioned it",
+        m.at ? `, ${date(m.at)}` : "", " — ",
+        h("a", { href: `https://x.com/i/status/${m.id}`, target: "_blank", rel: "noopener" }, "view post ↗"))))));
+  }
+
   // Notes
   if (r.notes?.length) {
     nodes.push(h("div", { class: "section" }, h("h2", {}, "Notes"), h("ul", {}, r.notes.map(n => h("li", {}, n)))));
@@ -110,7 +127,7 @@ export function resultNodes(r) {
 
 function entry(x, r) {
   const isCurrent = !!x.current;
-  const label = x.current === "latest" ? "Latest known" : isCurrent ? "Current" : null;
+  const label = x.current === "latest" ? "Latest known" : x.current === "gone" ? "No longer on X" : isCurrent ? "Current" : null;
   const wb = r.wayback?.[x.handle] ?? r.wayback?.[Object.keys(r.wayback ?? {}).find(k => k.toLowerCase() === x.handle.toLowerCase())];
   const examples = x.examples ?? [];
   return h("li", { class: `entry${isCurrent ? " current" : ""}` },

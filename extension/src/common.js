@@ -44,13 +44,24 @@ export function sameUrl(a, b) {
  * End a job: store its result in this browser's lookup history, delete the
  * pages it collected, and (unless cancelled) open the results page.
  */
-export async function finishJob(job, { status, out = null, log = [], error = null }) {
+export async function finishJob(job, result) {
+  try {
+    await saveFinished(job, result);
+  } catch (e) {
+    console.error("xhist: could not store the result:", e);
+  }
+  // Always hand on, so a batch carries on even if storing this one failed.
+  await api.runtime.sendMessage({ type: "done", jobId: job.id, open: result.status !== "cancelled" }).catch?.(() => {});
+}
+
+async function saveFinished(job, { status, out = null, log = [], error = null }) {
   const now = new Date().toISOString();
   let record = null;
   if (status === "done") {
     record = out.status === "ok"
       ? { ...out.result, mode: "extension" }
-      : { mode: "extension", input: job.input, status: out.status, userId: out.user?.restId ?? null, message: STATUS_MESSAGES[out.status] ?? out.status };
+      : { mode: "extension", input: job.input, status: out.status, userId: out.user?.restId ?? null,
+          message: (STATUS_MESSAGES[out.status] ?? out.status) + (out.searchedMentions ? ` No posts on X mention @${job.input} either.` : "") };
   } else if (status === "error") {
     record = { mode: "extension", input: job.input, status: "error", message: error };
   }
@@ -71,5 +82,4 @@ export async function finishJob(job, { status, out = null, log = [], error = nul
   await store.remove([...visitKeys, srcKey(job.id)]);
   await store.set({ [jobKey(job.id)]: { ...job, status, error, finishedAt: now, visitIndex: {}, pending: null, pages: visitKeys.length } });
   if (job.tabId != null) await store.remove(tabKey(job.tabId));
-  await api.runtime.sendMessage({ type: "done", jobId: job.id, open: status !== "cancelled" }).catch?.(() => {});
 }
