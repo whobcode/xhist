@@ -1,7 +1,8 @@
 // The extension's results page: the lookup history kept in this browser, the
 // selected result (rendered exactly like xhist.hwmnbn.me), and any lookup
 // still running.
-import { h, resultNodes } from "../../public/render.js";
+import { h, resultNodes, date } from "../../public/render.js";
+import { findConnections } from "../../src/connections.js";
 import { api, store, HISTORY, resultKey, jobKey } from "./common.js";
 
 const $ = s => document.querySelector(s);
@@ -43,6 +44,70 @@ async function showResult(id) {
     h("button", { class: "btn btn-outline", type: "button", onclick: () => removeOne(id) }, "Delete"),
     r.log?.length ? h("details", {}, h("summary", { class: "muted small" }, "Run log"), h("pre", { class: "runlog" }, r.log.join("\n"))) : null,
   ));
+}
+
+/* ---------- connections ---------- */
+
+const at = (r, h) => h ? `@${h}` : `account ${r}`;
+const link = (id, label) => h("a", { href: `https://x.com/i/status/${id}`, target: "_blank", rel: "noopener" }, label);
+
+function connectionItem(p) {
+  const A = `@${p.a.handle}`, B = `@${p.b.handle}`;
+  const lines = [];
+  if (p.direct) {
+    // Each lookup saw the pair from its own side; take the larger count.
+    const ab = p.direct.aToB, ba = p.direct.bToA;
+    const aRepliedB = Math.max(ab?.replies ?? 0, ba?.repliedBy ?? 0);
+    const aMentionedB = Math.max(ab?.mentions ?? 0, ba?.mentionedBy ?? 0);
+    const bRepliedA = Math.max(ba?.replies ?? 0, ab?.repliedBy ?? 0);
+    const bMentionedA = Math.max(ba?.mentions ?? 0, ab?.mentionedBy ?? 0);
+    const part = (who, whom, r, m) => [r && `${who} replied to ${whom} ${r}×`, m && `${who} mentioned ${whom} ${m}×`].filter(Boolean);
+    const said = [...part(A, B, aRepliedB, aMentionedB), ...part(B, A, bRepliedA, bMentionedA)];
+    if (said.length) lines.push(h("li", {}, said.join(" · "), p.direct.examples.length ? [" — ", p.direct.examples.map((id, i) => [i ? ", " : "", link(id, `post ${i + 1} ↗`)])] : null));
+  }
+  for (const s of p.sharedHandles) {
+    lines.push(h("li", {}, `Both used @${s.handle}: ${A} ${date(s.a.firstSeen)} – ${s.a.lastSeen === "now" ? "now" : date(s.a.lastSeen)}, ${B} ${date(s.b.firstSeen)} – ${s.b.lastSeen === "now" ? "now" : date(s.b.lastSeen)}. A handle can be re-registered by an unrelated account.`));
+  }
+  if (p.common.count) {
+    lines.push(h("li", {}, `Both interacted with ${p.common.count} of the same account${p.common.count === 1 ? "" : "s"}`,
+      p.common.top.length ? `, including ${p.common.top.map(t => at(t.id, t.handle)).join(", ")}` : "", "."));
+  }
+  return h("li", { class: "conn" }, h("div", { class: "pair" }, `${A}  ↔  ${B}`), h("ul", {}, lines));
+}
+
+async function connectionsSection(ids, title) {
+  const got = await store.get(ids.map(resultKey));
+  const results = ids.map(id => got[resultKey(id)]).filter(r => r && (!r.status || r.status === "ok"));
+  if (results.length < 2) return null;
+  const pairs = findConnections(results);
+  return h("div", { class: "section" },
+    h("h2", {}, title),
+    h("p", { class: "muted small" }, `Public replies and mentions between ${results.length} looked-up accounts, handles they both used, and accounts both interacted with, from the posts each lookup read.`),
+    pairs.length ? h("ul", { class: "conns" }, pairs.map(connectionItem)) : h("p", { class: "muted" }, "No public connections found between these accounts."));
+}
+
+async function showBatch(batchId) {
+  const key = `batch:${batchId}`;
+  const batch = (await store.get(key))[key];
+  const box = $("#results");
+  if (!batch) { box.replaceChildren(h("div", { class: "notice" }, h("p", {}, "That batch is no longer stored."))); return; }
+  const got = await store.get(batch.jobIds.map(resultKey));
+  document.title = `${batch.jobIds.length} lookups · xhist`;
+  box.replaceChildren(
+    h("div", { class: "section" }, h("h2", {}, `${batch.jobIds.length} lookups`),
+      h("ul", { class: "history" }, batch.jobIds.map(id => {
+        const r = got[resultKey(id)];
+        return h("li", {}, h("a", { href: `#${id}` },
+          h("span", {}, `@${r?.input ?? "?"}`, h("div", { class: "names" },
+            r?.handles?.length ? r.handles.map(x => `@${x.handle}`).join(" → ") : (STATUS_TEXT[r?.status] ?? r?.status ?? "not finished"))),
+          h("span", { class: "when" }, r?.lookedUpAt ? when(r.lookedUpAt) : "")));
+      }))),
+    (await connectionsSection(batch.jobIds, "Connections in this batch")) ?? "");
+}
+
+async function showAllConnections() {
+  const { [HISTORY]: history = [] } = await store.get(HISTORY);
+  $("#connections").replaceChildren((await connectionsSection(history.map(x => x.id), "Connections across your lookups")) ?? "");
 }
 
 async function showHistory(selected) {
@@ -87,13 +152,18 @@ $("#clear").addEventListener("click", async () => {
 });
 
 async function refresh() {
-  const id = location.hash.slice(1) || null;
-  await Promise.all([showRunning(), showHistory(id), showResult(id)]);
+  const hash = location.hash.slice(1) || null;
+  if (hash?.startsWith("batch=")) {
+    await Promise.all([showRunning(), showHistory(null), showBatch(hash.slice(6)), showAllConnections()]);
+  } else {
+    await Promise.all([showRunning(), showHistory(hash), showResult(hash), showAllConnections()]);
+  }
 }
 
 window.addEventListener("hashchange", refresh);
 api.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (Object.keys(changes).some(k => k === HISTORY || k.startsWith("job:"))) { showRunning(); showHistory(location.hash.slice(1) || null); }
+  if (HISTORY in changes) showAllConnections();
 });
 refresh();

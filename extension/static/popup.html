@@ -15,11 +15,11 @@
     <form id="go" class="search" autocomplete="off">
       <label class="search-box">
         <span class="at">@</span>
-        <input id="u" type="text" spellcheck="false" maxlength="16" placeholder="username" aria-label="X username" required>
+        <input id="u" type="text" spellcheck="false" maxlength="200" placeholder="username, or several" aria-label="X usernames, separated by spaces or commas" required>
       </label>
       <button class="btn btn-primary" type="submit">Look up</button>
     </form>
-    <p class="hint muted">Runs in your X tab, signed in as you. It only reads pages; it never posts, follows or likes.</p>
+    <p class="hint muted">Several at once: separate them with spaces or commas (up to 10). Runs in your X tab, signed in as you. It only reads pages; it never posts, follows or likes.</p>
     <p id="err" class="err" hidden></p>
     <h2 class="sub">Recent</h2>
     <ul id="recent" class="history"></ul>

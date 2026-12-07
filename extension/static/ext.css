@@ -20,3 +20,8 @@ body.popup { width: 360px; min-height: 0; }
 .history .sel { background: var(--bg-raised); }
 .runlog { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--bg-raised); color: var(--muted);
   font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+.conns { list-style: none; margin: 0; padding: 0; }
+.conn { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.conn .pair { font-weight: 800; font-size: 16px; color: var(--text); }
+.conn ul { margin: 6px 0 0; padding-left: 18px; }
+.conn li { color: var(--muted); margin: 4px 0; }

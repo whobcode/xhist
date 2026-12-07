@@ -39,6 +39,13 @@ The extension runs the full lookup inside **your own browser, signed in to X as 
 
 How it runs: you click **xhist** in the toolbar and enter a username, or open it while you're on someone's X profile. Your X tab then moves through the pages the lookup needs: the profile, the About panel, search pages and reply threads. It loads no more than one page every 1.5–2.5 s and shows a progress panel. When it finishes, the results open in the same X-style page as the website. Leave that tab open while it runs. A typical lookup takes a few minutes.
 
+**Several at once:** type usernames separated by spaces or commas, up to 10. They run one after another in the same tab, and a combined results page opens when the last one finishes.
+
+**Connections:** each lookup also records which accounts its target replied to or mentioned, and which replied to or mentioned it. It keeps account IDs, counts and a few post links, but no post text. The results page compares every account in your lookup history and shows:
+- direct replies or mentions between two looked-up accounts, with links to the posts
+- a handle both accounts used at different times
+- accounts both of them interacted with
+
 Build it once, then load it:
 
 ```bash

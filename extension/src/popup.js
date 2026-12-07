@@ -1,6 +1,7 @@
 import { api, store, HISTORY, handleFromUrl } from "./common.js";
 
 const HANDLE_RE = /^[A-Za-z0-9_]{1,15}$/;
+const MAX_BATCH = 10;
 const $ = s => document.querySelector(s);
 const input = $("#u");
 const err = $("#err");
@@ -19,15 +20,22 @@ function openResults(hash = "") {
 
   $("#go").addEventListener("submit", async e => {
     e.preventDefault();
-    const handle = input.value.trim().replace(/^@/, "");
-    if (!HANDLE_RE.test(handle)) {
-      err.textContent = "Use letters, numbers and underscores, up to 15 characters.";
+    // One or several usernames, separated by spaces or commas.
+    const names = [...new Map(input.value.split(/[\s,]+/).map(s => s.replace(/^@/, "")).filter(Boolean).map(s => [s.toLowerCase(), s])).values()];
+    const bad = names.filter(n => !HANDLE_RE.test(n));
+    if (!names.length || bad.length) {
+      err.textContent = bad.length ? `Not a username: ${bad.join(", ")}` : "Enter a username.";
+      err.hidden = false;
+      return;
+    }
+    if (names.length > MAX_BATCH) {
+      err.textContent = `Up to ${MAX_BATCH} usernames at a time.`;
       err.hidden = false;
       return;
     }
     // Run in the current tab when it's already on X; otherwise open one.
     const onX = tab?.url && /^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\//.test(tab.url);
-    const r = await api.runtime.sendMessage({ type: "start", input: handle, tabId: onX ? tab.id : undefined });
+    const r = await api.runtime.sendMessage({ type: "start", inputs: names, tabId: onX ? tab.id : undefined });
     if (r?.error) { err.textContent = r.error; err.hidden = false; return; }
     window.close();
   });

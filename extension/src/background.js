@@ -33,12 +33,19 @@ const FETCH_HOSTS = new Set(["api.memory.lol", "web.archive.org"]);
 
 const DEFAULT_CONFIG = { maxPages: 20, replies: 10, searchCap: 5, wayback: true };
 
-async function start({ input, tabId }) {
+/**
+ * Start a lookup, or a queue of them: `inputs` run one after another in the
+ * same tab, and the combined results open when the last one finishes.
+ */
+async function start({ input, inputs, tabId, batchId }) {
+  const queue = inputs?.length ? [...inputs] : [input];
+  input = queue.shift();
   const id = crypto.randomUUID();
   const url = `https://x.com/${input}`;
   const job = {
     id, input, now: new Date().toISOString(), status: "running",
     config: DEFAULT_CONFIG, visitIndex: {}, pending: null, lastLoad: 0,
+    queue, batchId: batchId ?? (queue.length ? crypto.randomUUID() : null),
   };
   const tab = tabId != null
     ? await api.tabs.update(tabId, { url, active: true })
@@ -51,6 +58,12 @@ async function start({ input, tabId }) {
     if (old?.status === "running") await store.set({ [jobKey(prev)]: { ...old, status: "cancelled" } });
   }
   await store.set({ [jobKey(id)]: job, [tabKey(tab.id)]: id });
+  if (job.batchId) {
+    const key = `batch:${job.batchId}`;
+    const batch = (await store.get(key))[key] ?? { id: job.batchId, at: job.now, jobIds: [] };
+    batch.jobIds.push(id);
+    await store.set({ [key]: batch });
+  }
   return { jobId: id };
 }
 
@@ -81,11 +94,18 @@ async function handle(msg, sender) {
       return start(msg);
     case "fetch":
       return proxyFetch(msg);
-    case "done":
-      if (msg.open && sender.tab?.id != null) {
-        await api.tabs.update(sender.tab.id, { url: api.runtime.getURL(`results.html#${msg.jobId}`) });
+    case "done": {
+      if (!msg.open || sender.tab?.id == null) return {};
+      const job = (await store.get(jobKey(msg.jobId)))[jobKey(msg.jobId)];
+      // More in the queue: carry on in the same tab.
+      if (job?.queue?.length) {
+        await start({ inputs: job.queue, tabId: sender.tab.id, batchId: job.batchId });
+        return {};
       }
+      const hash = job?.batchId ? `batch=${job.batchId}` : msg.jobId;
+      await api.tabs.update(sender.tab.id, { url: api.runtime.getURL(`results.html#${hash}`) });
       return {};
+    }
     default:
       return {};
   }

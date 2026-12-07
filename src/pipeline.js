@@ -12,6 +12,7 @@ import { observationsFromTweets } from "./extract.js";
 import { memoryLolById, memoryLolByHandle, memoryLolObservations } from "./sources/memorylol.js";
 import { waybackTimestamps } from "./sources/wayback.js";
 import { buildTimeline, pickReplyTargets } from "./timeline.js";
+import { collectContacts } from "./connections.js";
 
 export const STATUS_MESSAGES = {
   protected: "Account is protected; its posts are not visible.",
@@ -112,6 +113,7 @@ export async function runLookup({
     observations: [...observations, ...memoryLolObservations(byId, ...Object.values(byHandle))],
     currentHandle: handle, createdAt: user.createdAt, about, oldestPostAt: own.oldestPostAt, now,
   });
+  const contacts = collectContacts([...own.tweets, ...thread.tweets, ...searched.tweets], restId);
   const notes = [...t.notes];
   if (loginRequired || own.loginWall || thread.loginWall || searched.loginWall) notes.push("Some pages needed you to be logged in to X and were skipped.");
   if (!byId) notes.push("memory.lol could not be reached.");
@@ -133,6 +135,7 @@ export async function runLookup({
       lastChange: t.lastChange,
       memoryLol: { byId: byId ?? {}, byHandle },
       wayback,
+      contacts,
       stats: {
         ownPosts: own.own.length,
         oldestPost: own.oldestPostAt,
